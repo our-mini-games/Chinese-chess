@@ -48,6 +48,15 @@ export const initChessPieces = (): ChessPiece[] => {
   }, [])
 }
 
+const canKnightReach = (from: Point, to: Point, pieces: ChessPiece[]): boolean => {
+  const dx = to.x - from.x
+  const dy = to.y - from.y
+  if (Math.abs(dx * dy) !== 2) return false
+
+  const leg = new Point(from.x + Math.trunc(dx / 2), from.y + Math.trunc(dy / 2))
+  return !getPieceByPoint(leg, pieces)
+}
+
 const getTheNearestPiece = (piece: ChessPiece, pieces: ChessPiece[]): NearestPieces => {
   const n: NearestPieces = {}
 
@@ -162,24 +171,7 @@ export const getAllowPoints = (piece: ChessPiece, pieces: ChessPiece[]): Point[]
 
     case 13:
     case 23:
-      // 马脚
-      points = points.filter(({ x, y }) => {
-        if (x - coord.x === 2) {
-          // 横向：目标点在右上或右下
-          return !pieces.find(p => p.coord.x === coord.x + 1 && p.coord.y === coord.y)
-        } else if (x - coord.x === -2) {
-          // 横向：目标点在左上或左下
-          return !pieces.find(p => p.coord.x === coord.x - 1 && p.coord.y === coord.y)
-        } else if (y - coord.y === 2) {
-          // 纵向：目标点在右上或右下
-          return !pieces.find(p => p.coord.x === coord.x && p.coord.y === coord.y + 1)
-        } else if (y - coord.y === -2) {
-          // 纵向：目标点在左上或左下
-          return !pieces.find(p => p.coord.x === coord.x && p.coord.y === coord.y - 1)
-        }
-
-        return true
-      })
+      points = points.filter(point => canKnightReach(coord, point, pieces))
       break
 
     case 15:
@@ -268,32 +260,11 @@ export const isKingWillDie = (king: ChessPiece, pieces: ChessPiece[]): boolean =
     }
   })
 
-  // 马
-  menaceList.push(...[
-    new Point(coord.x + 2, coord.y + 1),
-    new Point(coord.x + 2, coord.y - 1),
-    new Point(coord.x - 2, coord.y + 1),
-    new Point(coord.x - 2, coord.y - 1),
-    new Point(coord.x + 1, coord.y + 2),
-    new Point(coord.x + 1, coord.y - 2),
-    new Point(coord.x - 1, coord.y + 2),
-    new Point(coord.x - 1, coord.y - 2)
-  ]
-    .filter(({ x, y }) => (
-      x >= 1 &&
-      x <= 9 &&
-      y >= 1 &&
-      y <= 10
-    ))
-    .map(point => getPieceByPoint(point, pieces))
-    .filter(p => p?.value === (camp === Camp.RED ? 23 : 13))
-    .filter(p => {
-      // 过滤掉被卡马角的
-      return !!getAllowPoints(p!, pieces).find(point => point.x === coord.x && point.y === coord.y)
-    }) as ChessPiece[]
+  // 判断攻击范围不能递归检查马方是否也被将军。
+  const enemyKnight = camp === Camp.RED ? 23 : 13
+  return menaceList.length > 0 || pieces.some(p =>
+    p.value === enemyKnight && canKnightReach(p.coord, coord, pieces)
   )
-
-  return menaceList.length > 0
 }
 
 /**
