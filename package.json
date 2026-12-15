@@ -9,7 +9,7 @@
     "piece",
     "game"
   ],
-  "description": "Chinese chess service",
+  "description": "Chinese chess (Xiangqi) rules, multiplayer game state and canvas rendering for Node.js and browsers",
   "main": "dist/index.cjs",
   "module": "dist/index.js",
   "types": "index.d.ts",
@@ -40,10 +40,10 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/humandetail/chinese-chess-service"
+    "url": "git+https://github.com/our-mini-games/Chinese-chess.git"
   },
   "bugs": {
-    "url": "https://github.com/humandetail/chinese-chess-service/issues"
+    "url": "https://github.com/our-mini-games/Chinese-chess/issues"
   },
   "license": "MIT",
   "scripts": {
