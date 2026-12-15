@@ -98,3 +98,7 @@ suite('棋谱转成棋局', () => {
     })
   })
 })
+
+test.each(['车9平8', '车9进5', '兵9退1', '马8进5', '兵9进1多'])('拒绝非法棋谱 %s', value => {
+  expect(() => generateChessPiecesByManual([{ camp: Camp.RED, value }])).toThrow('棋谱存在问题')
+})

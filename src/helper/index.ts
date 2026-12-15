@@ -243,30 +243,22 @@ export const isKingWillDie = (king: ChessPiece, pieces: ChessPiece[]): boolean =
   // 取出离最近的棋子
   const n = getTheNearestPiece(king, pieces)
 
-  Object.entries(n).forEach(([key, value]) => {
+  const directions: (keyof NearestPieces)[] = ['top', 'right', 'bottom', 'left']
+  directions.forEach(key => {
+    const value = n[key]
     if (value) {
       if (value.camp !== camp) {
-        if (getDiffVal(value.coord.y, coord.y) === 1 || getDiffVal(value.coord.x, coord.x) === 1) {
-          // 兵/卒/车在旁边
-          if ((camp === Camp.RED ? [22, 27] : [12, 17]).includes(value.value)) {
-            menaceList.push(value)
-          }
-        } else {
-          // 车在同轴
-          if ((camp === Camp.RED ? [22] : [12]).includes(value.value)) {
-            menaceList.push(value)
-          }
-
-          // 对将
-          if ((camp === Camp.RED ? [21] : [11]).includes(value.value)) {
-            menaceList.push(value)
-          }
+        const isPawn = value.value === 17 || value.value === 27
+        const isRook = value.value === 12 || value.value === 22
+        const facingKings = value.coord.x === coord.x && (value.value === 11 || value.value === 21)
+        if (isRook || facingKings || (isPawn && isMovable(coord, defaultAllowPoints[value.value](value.coord)))) {
+          menaceList.push(value)
         }
       }
 
       // 隔着炮台是否还有将
       const newN = getTheNearestPiece(value, pieces)
-      const segregativePiece = newN[key as keyof NearestPieces]
+      const segregativePiece = newN[key]
 
       if (segregativePiece) {
         if ((segregativePiece.value === (camp === Camp.RED ? 24 : 14)) && segregativePiece.camp !== camp) {
@@ -682,7 +674,7 @@ export const generateChessPiecesByManual = (manual: ChessManual[]) => {
   for (let i = 0; i < length; i++) {
     item = manual[i]
 
-    if (currentCamp !== item.camp) {
+    if (currentCamp !== item.camp || item.value.length !== 4) {
       throw new Error('棋谱存在问题，无法解析')
     }
 
@@ -693,7 +685,7 @@ export const generateChessPiecesByManual = (manual: ChessManual[]) => {
 
     const { piece, point } = res
 
-    if (mockMove(piece, point, chessPieces) === 'not-allow') {
+    if (!isMovable(point, getAllowPoints(piece, chessPieces))) {
       throw new Error('棋谱存在问题，无法解析')
     }
 

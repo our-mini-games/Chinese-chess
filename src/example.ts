@@ -1,21 +1,10 @@
-import { loadResources } from './client'
-import ChessPiece from './libs/ChessPiece'
-import { createGameInterface } from './libs/GameInterface'
-import Point from './libs/Point'
+import { createGameInterface, initChessPieces } from './client'
+import { loadResources } from './libs/Resource'
 
 const gi = createGameInterface({})
-const oApp = document.querySelector<HTMLElement>('#app')!
-gi.mount(oApp)
-// gi.setRotate(Math.PI)
+gi.mount(document.querySelector<HTMLElement>('#app')!)
 
-// const piece = new ChessPiece(11)
-
-loadResources()
-  .then((res) => {
-    gi.setResource(res)
-    // gi.drawChessPieces([piece])
-    // gi.drawCurrentStop(piece.coord, piece.camp)
-    // gi.drawLastStop(new Point(1, 1), piece.camp)
-
-    // gi.animations.blackWin.run()
-  })
+loadResources().then(resources => {
+  gi.setResource(resources)
+  gi.drawChessPieces(initChessPieces())
+})

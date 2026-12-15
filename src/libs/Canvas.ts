@@ -1,4 +1,4 @@
-const PIXEL_RATIO = (function () {
+const getPixelRatio = () => {
   const c = document.createElement('canvas')
   const ctx = c.getContext('2d') as any
   const dpr = window.devicePixelRatio || 1
@@ -10,9 +10,9 @@ const PIXEL_RATIO = (function () {
     1
 
   return dpr / bsr
-})()
+}
 
-export const setCanvasDPI = (canvas: HTMLCanvasElement, ratio: number = PIXEL_RATIO): void => {
+export const setCanvasDPI = (canvas: HTMLCanvasElement, ratio: number = getPixelRatio()): void => {
   const { width, height } = canvas
   Object.assign(canvas, { width: width * ratio, height: height * ratio })
 
@@ -22,7 +22,7 @@ export const setCanvasDPI = (canvas: HTMLCanvasElement, ratio: number = PIXEL_RA
   canvas.getContext('2d')!.setTransform(ratio, 0, 0, ratio, 0, 0)
 }
 
-export const createCanvas = (width: number, height: number, ratio: number = PIXEL_RATIO): HTMLCanvasElement => {
+export const createCanvas = (width: number, height: number, ratio: number = getPixelRatio()): HTMLCanvasElement => {
   const canvas = document.createElement('canvas')
   Object.assign(canvas, { width, height })
 

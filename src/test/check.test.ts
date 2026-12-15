@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { P, isArrayEqual } from './helper'
 
-import { generateChessPiecesByManual, getAllowPoints, isCheckMate, mockMove } from '../helper'
+import { generateChessPiecesByManual, getAllowPoints, isCheckMate, isKingWillDie, mockMove } from '../helper'
 import ChessPiece from '../libs/ChessPiece'
 import checkMateManuals from './checkMate.json'
 import { ChessManual } from '../types/helper'
@@ -61,4 +61,18 @@ describe('绝杀局', () => {
       expect(isGG).toBeTruthy()
     })
   })
+})
+
+test.each([11, 21] as const)('兵卒只能向前或横向将军，不能后退攻击 %i', value => {
+  const y = value === 11 ? 9 : 2
+  const step = value === 11 ? 1 : -1
+  const king = ChessPiece.move(new ChessPiece(value), 5, y)
+  const pawn = new ChessPiece(value === 11 ? 27 : 17)
+  const pieces = [king, pawn]
+  ChessPiece.move(pawn, 5, y + step)
+  expect(isKingWillDie(king, pieces)).toBe(false)
+  ChessPiece.move(pawn, 5, y - step)
+  expect(isKingWillDie(king, pieces)).toBe(true)
+  ChessPiece.move(pawn, 4, y)
+  expect(isKingWillDie(king, pieces)).toBe(true)
 })

@@ -52,7 +52,7 @@ export const createServer = () => {
         }]
       : []
 
-    const isGG = isCheckMate(context.currentCamp, chessPieces)
+    const isGG = isCheckMate(context.currentCamp, context.chessPieces)
     if (isGG) {
       context.message.push({
         type: 'animation',
@@ -67,13 +67,14 @@ export const createServer = () => {
       context.players![Camp.BLACK]!.isReady = false
 
       context.allowPoints = []
+      context.activePiece = null
 
       emitter.emit('game:over', context)
       return
     }
     Object.assign(context, {
       // 更换阵营
-      currentCamp: isGG ? context.currentCamp : switchCamp(context.currentCamp),
+      currentCamp: switchCamp(context.currentCamp),
       // 清空提示点
       allowPoints: [],
       // 移除活跃棋子
@@ -84,17 +85,14 @@ export const createServer = () => {
   }
 
   const join = (user: UserLike): boolean => {
-    if (context.players?.[Camp.RED] && context.players?.[Camp.BLACK]) {
+    const players = context.players ?? {}
+    if (getUserCamp(user) || (players[Camp.RED] && players[Camp.BLACK])) {
       return false
     }
 
-    if (!context.players?.[Camp.RED]) {
-      context.players = {
-        [Camp.RED]: user
-      }
-    } else {
-      context.players[Camp.BLACK] = user
-    }
+    const camp = players[Camp.RED] ? Camp.BLACK : Camp.RED
+    players[camp] = user
+    context.players = players
 
     emitter.emit('player:join', user)
 
@@ -113,11 +111,11 @@ export const createServer = () => {
   }
 
   const leave = (user: UserLike) => {
-    if (context.players?.[Camp.BLACK]?.id === user.id) {
-      context.players[Camp.BLACK] = undefined
-    } else if (context.players?.[Camp.RED]?.id === user.id) {
-      context.players[Camp.RED] = undefined
+    const camp = getUserCamp(user)
+    if (!camp) {
+      return
     }
+    context.players![camp] = undefined
 
     emitter.emit('player:leave', user)
 
@@ -174,23 +172,18 @@ export const createServer = () => {
       return
     }
 
-    const last = context.manual.at(-1)
-    if (!last) {
+    // 对方已应手时，连同应手一起撤回。
+    const count = context.manual.at(-1)?.camp === camp ? 1 : 2
+    if (context.manual.length < count) {
       return
     }
 
-    // 由于存在网络延迟问题
-    // 悔棋时可能会存在对方已经多走了一步
-    // 所以需要把棋局退回到对方上一次的位置
-    const manual = last.camp === camp
-      ? context.manual.slice(0, -1)
-      : context.manual.slice(0, -2)
-
+    const manual = context.manual.slice(0, -count)
+    const { chessPieces } = generateChessPiecesByManual(manual)
     Object.assign(context, {
-      ...context,
-      ...generateChessPiecesByManual(manual),
+      chessPieces,
       manual,
-      currentCamp: switchCamp(context.currentCamp),
+      currentCamp: camp,
       activePiece: null,
       allowPoints: [],
       movePath: [],
@@ -200,7 +193,7 @@ export const createServer = () => {
   }
 
   const start = () => {
-    if (!isAllReady()) {
+    if (context.status !== GameStatus.Init || !isAllReady()) {
       return false
     }
 
@@ -235,12 +228,18 @@ export const createServer = () => {
   }
 
   const pauseOrPlay = (isPause = true) => {
+    if (context.status !== (isPause ? GameStatus.Playing : GameStatus.Paused)) {
+      return
+    }
     context.status = isPause ? GameStatus.Paused : GameStatus.Playing
     emitter.emit('game:pause')
     emitter.emit('context:change', { context })
   }
 
   const moveOrSelect = (user: UserLike, point: Point) => {
+    if (context.status !== GameStatus.Playing) {
+      return false
+    }
     if (!isCurrentCampPlayer(user)) {
       context.message = [{
         type: 'tips',
@@ -359,7 +358,6 @@ export const createServer = () => {
 
   const reset = () => {
     context = createContext()
-    emitter.all.clear()
     emitter.emit('context:change', { context })
   }
 
