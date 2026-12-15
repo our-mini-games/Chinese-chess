@@ -4,6 +4,7 @@ on:
   push:
     tags:
       - 'chinese-chess-service-[0-9]+.[0-9]+.[0-9]+'
+      - 'chinese-chess-service-[0-9]+.[0-9]+.[0-9]+-retry[0-9]+'
 
 permissions:
   contents: read
@@ -21,12 +22,14 @@ jobs:
           node-version: 24
           registry-url: https://registry.npmjs.org
       - name: Check release tag
-        run: test "$GITHUB_REF_NAME" = "$(node -p "const p = require('./package.json'); p.name + '-' + p.version")"
+        run: |
+          expected=$(node -p "const p = require('./package.json'); p.name + '-' + p.version")
+          test "${GITHUB_REF_NAME%-retry*}" = "$expected"
       - uses: pnpm/action-setup@v4
         with:
           version: 8.15.9
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec tsc --noEmit
-      - run: pnpm test --run
+      - run: pnpm exec vitest run
       - run: pnpm build
       - run: npm publish --access public
